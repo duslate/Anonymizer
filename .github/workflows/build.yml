@@ -1,0 +1,43 @@
+name: Build and Test Anonymizer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Install OCR and PDF tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-rus tesseract-ocr-eng poppler-utils
+
+      - name: Restore
+        run: dotnet restore DocumentAnonymizer.sln
+
+      - name: Build
+        run: dotnet build DocumentAnonymizer.sln -c Release --no-restore
+
+      - name: Test
+        run: dotnet test DocumentAnonymizer.sln -c Release --no-build
+
+      - name: Publish CLI
+        run: dotnet publish src/DocumentAnonymizer.Cli/DocumentAnonymizer.Cli.csproj -c Release -o out
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: anonymizer-build
+          path: out
